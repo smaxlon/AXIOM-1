@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM-1 · Benchmark</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e1618;--panel:#151f21;--line:#304245;--text:#eef7f4;--muted:#a9bfba;--mint:#84e4c4;--amber:#f2c98a;--violet:#c3b4ff}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1260px,calc(100% - 44px));margin:auto}
+header,footer{padding:16px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+footer{border-bottom:0;border-top:1px solid var(--line);margin-top:14px}
+a{color:var(--mint);text-underline-offset:3px}
+.mono,.brand,.numeric,.score,code{font-family:Consolas,monospace}
+.brand{letter-spacing:.16em;color:var(--mint)}
+h1{font-size:clamp(2.4rem,5.6vw,4.7rem);line-height:1;margin:0 0 8px;letter-spacing:-.06em}
+h2{font-size:19px;margin:0 0 10px;letter-spacing:-.025em}
+h3{font-size:15px;margin:0}
+p{color:var(--muted);margin:0}.hero{padding:24px 0 14px}
+.progress{display:grid;grid-template-columns:1fr auto;gap:6px 12px;color:var(--muted);font-size:13px;margin:0 0 12px}
+progress{width:100%;height:8px;grid-column:1/-1;accent-color:var(--mint)}.status{color:var(--mint)}.status.error{color:#ffac9e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px}
+.headline{font-size:clamp(30px,5vw,47px);color:var(--mint);line-height:1.15;letter-spacing:-.06em}
+.minor{color:var(--violet)}.wide{grid-column:1/-1}
+.title{display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap}
+.controls{display:flex;align-items:end;flex-wrap:wrap;gap:7px 13px}.controls label{color:var(--muted);font-size:12px;display:grid;gap:4px}
+select,input,button{font:13px system-ui,sans-serif;color:var(--text);border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:6px 9px}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.note{margin-top:7px;font-size:12px}.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+th,td{padding:7px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--muted)}td.wrap{white-space:normal}
+.good{color:var(--mint)}.bad{color:var(--amber)}
+.bar-list{display:grid;gap:8px}.bar-pair{display:grid;grid-template-columns:minmax(46px,0.65fr) minmax(100px,2fr) minmax(63px,0.85fr);gap:3px 8px;align-items:center}
+.group-label{grid-row:span 2;color:var(--muted);font-size:13px}
+.track{height:8px;background:#29393a;border-radius:4px}.fill{height:100%;display:block;border-radius:4px;background:var(--color,var(--mint))}
+.legend{display:flex;flex-wrap:wrap;gap:5px 15px;color:var(--muted);font-size:12px;margin-bottom:8px}
+.mark::before{content:'';display:inline-block;width:10px;height:3px;background:var(--color);vertical-align:middle;margin-right:5px}
+.range{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+details{margin-top:10px}summary{cursor:pointer}.position-table .unseen{background:#242521}
+.source{overflow-wrap:anywhere}
+@media(max-width:780px){.grid{grid-template-columns:1fr}header,main,footer{width:calc(100% - 28px)}}
+</style>
+</head>
+<body>
+<header><span class="brand">ENSAR AI LABS</span><nav><a href="lab.html">Datenlabor</a> · <a href="architecture.html">Architektur</a> · <a href="training.html">Training</a> · Benchmark</nav></header>
+<main>
+  <section class="hero"><h1>AXIOM-1 · Benchmark</h1><p id="subtitle">Eingefrorene Auswertung. Der Monitor wartet auf den Benchmark-Prozess.</p></section>
+  <div class="progress"><span id="status" class="status" role="status">Warte auf Evaluation</span><span id="progress-value"></span><progress id="progress" value="0" max="1010" aria-label="Getestete Aufgaben"></progress></div>
+  <div id="results" hidden>
+    <div id="summaries" class="grid"></div>
+    <section class="card">
+      <h2>Modellvergleich je Split</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Split</th><th>Modell</th><th>Exact Match</th><th>Token Accuracy</th><th>Cross-Entropy</th><th>p50 / p95</th><th>Token/s</th><th>Token / Anfrage</th></tr></thead>
+        <tbody id="metrics"></tbody>
+      </table></div>
+      <p class="note">Exact Match bewertet ganze generierte Antworten mit EOS. Token Accuracy und Loss verwenden korrekte Antwortpräfixe. Die Latenz misst den Greedy-Loop auf CPU bei Batch 1. Frühes EOS verkürzt die Laufzeit.</p>
+    </section>
+    <div class="grid">
+      <section class="card wide title" aria-label="Filter für Teilgruppen und Antworten">
+        <div class="controls">
+          <label>Testsplit <select id="split"><option value="test_id">ID · gleicher Zahlenbereich</option><option value="test_ood">OOD · drei Stellen</option></select></label>
+          <label>Teilgruppen nach <select id="axis"><option value="carries">Anzahl Überträge</option><option value="operands">Ziffern pro Operand</option><option value="answer_digits">Ziffern der Sollantwort</option></select></label>
+          <label>Fehleransicht <select id="model"><option value="trained">Trainierter Checkpoint</option><option value="untrained">Untrainierte Referenz</option></select></label>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Exact Match nach Teilgruppe</h2>
+        <div class="legend"><span class="mark" style="--color:var(--mint)">Trainiert</span><span class="mark" style="--color:var(--violet)">Untrainiert</span></div>
+        <div id="groups" class="bar-list"></div>
+      </section>
+      <section class="card">
+        <h2>Häufigste Fehler</h2>
+        <div class="scroll"><table><thead><tr><th>Fehlertyp</th><th>Aufgaben</th><th>Anteil am Split</th></tr></thead><tbody id="errors"></tbody></table></div>
+        <p id="error-note" class="note"></p>
+      </section>
+      <section class="card wide">
+        <div class="title">
+          <h2>Modellantworten vergleichen</h2>
+          <div class="controls">
+            <label>Antwortfilter <select id="filter"><option value="all">Alle</option><option value="correct">Richtig</option><option value="incorrect">Falsch</option></select></label>
+            <label>Prompt durchsuchen <input type="search" id="search" placeholder="z. B. 53+71" autocomplete="off"></label>
+          </div>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Aufgabe</th><th>Soll</th><th>Überträge</th><th>Untrainiert</th><th>Trainiert</th><th>Prüfung der gewählten Variante</th></tr></thead>
+          <tbody id="responses"></tbody>
+        </table></div>
+        <div class="range"><span id="response-count"></span><span><button type="button" id="previous">Zurück</button> <button type="button" id="next">Weiter</button></span></div>
+      </section>
+      <section class="card wide">
+        <h2>Kontext und Positions-Embeddings</h2>
+        <p id="context" class="note"></p>
+        <div class="scroll"><table class="position-table">
+          <thead><tr><th>Position</th><th>Trainingseingaben</th><th>Trainingsziele</th><th>Testziele</th><th>Token Acc. trainiert</th><th>L2-Drift</th><th>Rest nach Decay</th><th>AdamW-Moment 1 (L2)</th></tr></thead>
+          <tbody id="positions"></tbody>
+        </table></div>
+        <p class="note">Die Tabelle zählt echte Eingaben ohne Padding. Gelb unterlegte Zeilen kamen im Training nie als echte Eingabe vor. „Rest nach Decay“ ist der Abstand zur rein analytischen Weight-Decay-Folge.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer><span id="source" class="source"></span><span>ENSAR AI LABS · AXIOM-1</span></footer>
+<script id="snapshot" type="application/json">__RESULTS__</script>
+<script>
+const $ = id => document.getElementById(id);
+let data = JSON.parse($('snapshot').textContent), page = 0;
+const pageSize = 12;
+const splitLabels = {test_id:'ID', test_ood:'OOD'};
+const modelLabels = {trained:'Trainiert', untrained:'Untrainiert'};
+const errorLabels = {correct:'Korrekt',missing_eos:'Endtoken fehlt',invalid_format:'Ungültiges Zahlenformat',
+  wrong_length:'Falsche Stellenzahl',delta_1:'Abweichung ±1',delta_10:'Abweichung ±10',delta_100:'Abweichung ±100',
+  delta_1000:'Abweichung ±1.000',other_wrong_sum:'Andere falsche Summe'};
+const decimal = (n, digits=2) => n.toLocaleString('de-DE',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+const count = n=>n.toLocaleString('de-DE');
+const pct = (a,b)=>b ? decimal(100*a/b)+' %' : '–';
+const fraction = (a,b)=>pct(a,b)+' ('+count(a)+'/'+count(b)+')';
+const selected = () => data.splits[$('split').value];
+function el(tag,text,css) {
+  const node=document.createElement(tag); node.textContent=text; node.className=css??''; return node;
+}
+function row(values, css='') {
+  const node=el('tr','',css);
+  node.append(...values.map(item=>Array.isArray(item)?el('td',item[0],item[1]):el('td',item)));
+  return node;
+}
+function setRows(id,rows){$(id).replaceChildren(...rows);}
+function showOverall(){
+  const cards=[], metrics=[];
+  for (const [name, split] of Object.entries(data.splits)) {
+    const card=el('article','','card');
+    const a=split.summary.trained, b=split.summary.untrained;
+    card.append(el('h3', splitLabels[name]+' · '+(name==='test_id'?'0–99':'100–999')),
+      el('div',pct(a.exact,a.size),'headline score'),
+      el('p','Trainiert · '+count(a.exact)+' von '+count(a.size)+' exakt'),
+      el('p','Untrainiert · '+fraction(b.exact,b.size),'minor note'));
+    cards.push(card);
+    for (const key of ['untrained','trained']){
+      const m=split.summary[key], s=m.speed;
+      metrics.push(row([splitLabels[name],modelLabels[key],[fraction(m.exact,m.size),'numeric'],
+        [fraction(m.token_hits,m.target_tokens),'numeric'],[decimal(m.loss,4),'numeric'],
+        [decimal(s.p50_ms)+' / '+decimal(s.p95_ms)+' ms','numeric'],[decimal(s.tokens_per_second,1),'numeric'],
+        [decimal(s.tokens/s.requests),'numeric']]));
+    }
+  }
+  $('summaries').replaceChildren(...cards);
+  setRows('metrics',metrics);
+}
+function showGroups() {
+  $('groups').replaceChildren(...selected().groups[$('axis').value].map(g=>{
+    const pair=el('div','','bar-pair');
+    pair.append(el('div',g.group,'group-label'));
+    for(const key of ['trained','untrained']){
+      const m=g.models[key];
+      const track=el('div','','track'),fill=el('span','','fill');
+      fill.style.width=(100*m.exact/m.size)+'%';
+      fill.style.setProperty('--color',key==='trained'?'var(--mint)':'var(--violet)');
+      track.title=modelLabels[key]+' · '+fraction(m.exact,m.size);
+      track.append(fill); pair.append(track,el('span',count(m.exact)+' / '+count(m.size),'numeric'));
+    }
+    return pair;
+  }));
+}
+function showErrors(){
+  const key=$('model').value;
+  const m=selected().summary[key];
+  const errors=Object.entries(m.errors).sort((a,b)=>b[1]-a[1]);
+  setRows('errors',errors.map(([key,n])=>row([errorLabels[key],count(n),pct(n,m.size)])));
+  const empty=selected().responses.filter(r=>r.models[key].ended&&r.models[key].generated==='').length;
+  $('error-note').textContent=count(m.size-m.exact)+' fehlerhafte Ausgaben · '+modelLabels[key]+'.'+
+    (empty?' Davon '+count(empty)+' mit EOS als erstem Token.':'');
+}
+function showResponses(){
+  const search=$('search').value.trim().replaceAll(' ','');
+  const key=$('model').value, filter=$('filter').value;
+  const items=selected().responses.filter(r=>{
+    const correct=r.models[key].outcome==='correct';
+    return r.prompt.includes(search) && (filter==='all'||(filter==='correct')===correct);
+  });
+  const last=Math.max(0,Math.ceil(items.length/pageSize)-1);
+  page=Math.min(page,last);
+  const offset=page*pageSize;
+  const view=items.slice(offset,offset+pageSize);
+  const answer=m=>[(m.generated||'∅')+(m.ended?' <eos>':''),m.outcome==='correct'?'good mono':'bad mono'];
+  setRows('responses',view.map(r=>row([[r.prompt,'mono'],[r.answer,'mono'],r.carries,
+    answer(r.models.untrained),answer(r.models.trained),[errorLabels[r.models[key].error],'wrap']])));
+  $('response-count').textContent=view.length ? count(offset+1)+'–'+count(offset+view.length)+' von '+count(items.length) : 'Keine passenden Aufgaben';
+  $('previous').disabled=page===0; $('next').disabled=page>=last;
+}
+function showPositions(){
+  const d=selected(), c=d.context;
+  $('context').textContent='Kontextlimit '+data.context.limit+' Eingabetokens. Forward mit '+data.context.limit+
+    ' akzeptiert, mit '+data.context.rejected+' abgelehnt. Längster Prompt '+c.max_prompt+
+    ' · längste Eingabe bei korrekten Antwortpräfixen '+c.max_teacher_input+
+    ' · längster möglicher Forward beim Greedy-Loop '+c.max_requested_prefix+
+    ' · vom Kontextlimit beschnittene Anfragen '+c.context_limited+'.';
+  setRows('positions',data.positions.map((p,i)=>{
+    const t=d.positions.trained[i], sci=n=>n===0?'0':n.toExponential(3);
+    return row([i,count(p.train_inputs),count(p.train_targets),count(t.tokens),pct(t.hits,t.tokens),
+      [sci(p.drift_l2),'numeric'],[sci(p.decay_residual_l2),'numeric'],[sci(p.moment1_l2),'numeric']],
+      p.train_inputs===0?'unseen':'');
+  }));
+}
+function detail(){showGroups(); showErrors(); showResponses(); showPositions();}
+function render(){
+  $('results').hidden=false;
+  $('subtitle').textContent=count(data.parameters)+' Parameter · Checkpoint Epoche '+data.checkpoint_epoch+
+    ' · eingefrorene Gewichte · Initialisierungs-Seed '+data.seed;
+  $('status').textContent='Evaluation abgeschlossen';
+  $('progress').value=1010;
+  $('progress-value').textContent='1.010 / 1.010 Aufgaben · '+decimal(data.seconds,1)+' s';
+  const hash=Object.entries(data.hashes).find(([path])=>path.endsWith('best.pt'))[1];
+  $('source').textContent='PyTorch '+data.torch+' · CPU / '+data.threads+' Thread · '+data.warmup+
+    ' Warm-ups pro Modell · Checkpoint SHA-256 '+hash;
+  showOverall(); detail();
+}
+for(const id of ['split','axis','model','filter']) $(id).addEventListener('change',()=>{page=0;detail();});
+$('search').addEventListener('input',()=>{page=0;showResponses();});
+$('previous').addEventListener('click',()=>{page--;showResponses();});
+$('next').addEventListener('click',()=>{page++;showResponses();});
+async function poll(){
+  try{
+    const progress=await fetch('/progress.json',{cache:'no-store'});
+    if(!progress.ok) throw Error(progress.status);
+    const events=await progress.json(), last=events.at(-1);
+    if(last?.kind==='error') { $('status').classList.add('error'); $('status').textContent=last.message; return; }
+    if(last?.kind==='done'){
+      const response=await fetch('/results.json',{cache:'no-store'});
+      if(!response.ok) throw Error(response.status);
+      data=await response.json(); render(); return;
+    }
+    if(last){
+      const cases={test_id:0,test_ood:0};
+      for(const event of events) if(event.kind==='progress') cases[event.split]=event.case;
+      const completed=cases.test_id+cases.test_ood;
+      $('progress').value=completed;
+      $('progress-value').textContent=count(completed)+' / 1.010 Aufgaben';
+      $('status').textContent=last.split?'Evaluation läuft · '+splitLabels[last.split]:'Audit abgeschlossen · Inferenz startet';
+    }
+  }catch{ $('status').textContent='Verbindung zum Monitor wird erneut geprüft'; }
+  setTimeout(poll,500);
+}
+if(data) render(); else poll();
+</script>
+</body>
+</html>

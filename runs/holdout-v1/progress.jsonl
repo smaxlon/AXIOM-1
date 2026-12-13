@@ -1,0 +1,50 @@
+{"kind": "start", "seconds": 5.713022000039928, "parameters": 103055, "cap": 5, "sizes": {"test_id": 505, "test_ood": 505}}
+{"kind": "teacher", "seconds": 5.934247500030324, "split": "test_id", "model": "untrained", "prompts": 505}
+{"kind": "teacher", "seconds": 5.991191399982199, "split": "test_id", "model": "trained", "prompts": 505}
+{"kind": "progress", "seconds": 6.17635630001314, "split": "test_id", "case": 25, "total": 505}
+{"kind": "progress", "seconds": 6.384179400047287, "split": "test_id", "case": 50, "total": 505}
+{"kind": "progress", "seconds": 6.5715651999926195, "split": "test_id", "case": 75, "total": 505}
+{"kind": "progress", "seconds": 6.755258799996227, "split": "test_id", "case": 100, "total": 505}
+{"kind": "progress", "seconds": 6.960764300078154, "split": "test_id", "case": 125, "total": 505}
+{"kind": "progress", "seconds": 7.139584999997169, "split": "test_id", "case": 150, "total": 505}
+{"kind": "progress", "seconds": 7.34888080006931, "split": "test_id", "case": 175, "total": 505}
+{"kind": "progress", "seconds": 7.533384100068361, "split": "test_id", "case": 200, "total": 505}
+{"kind": "progress", "seconds": 7.71732419996988, "split": "test_id", "case": 225, "total": 505}
+{"kind": "progress", "seconds": 7.908288600039668, "split": "test_id", "case": 250, "total": 505}
+{"kind": "progress", "seconds": 8.090713800047524, "split": "test_id", "case": 275, "total": 505}
+{"kind": "progress", "seconds": 8.298596500069834, "split": "test_id", "case": 300, "total": 505}
+{"kind": "progress", "seconds": 8.498112000059336, "split": "test_id", "case": 325, "total": 505}
+{"kind": "progress", "seconds": 8.686184299993329, "split": "test_id", "case": 350, "total": 505}
+{"kind": "progress", "seconds": 8.870089999982156, "split": "test_id", "case": 375, "total": 505}
+{"kind": "progress", "seconds": 9.06239249999635, "split": "test_id", "case": 400, "total": 505}
+{"kind": "progress", "seconds": 9.254930600058287, "split": "test_id", "case": 425, "total": 505}
+{"kind": "progress", "seconds": 9.449634000076912, "split": "test_id", "case": 450, "total": 505}
+{"kind": "progress", "seconds": 9.637570400023833, "split": "test_id", "case": 475, "total": 505}
+{"kind": "progress", "seconds": 9.815710700000636, "split": "test_id", "case": 500, "total": 505}
+{"kind": "progress", "seconds": 9.850273499963805, "split": "test_id", "case": 505, "total": 505}
+{"kind": "split_done", "seconds": 9.853924000053667, "split": "test_id", "summary": {"untrained": {"size": 505, "exact": 0, "token_hits": 79, "target_tokens": 1753, "loss": 2.74796948266995, "errors": {"missing_eos": 413, "wrong_length": 92}, "speed": {"requests": 505, "p50_ms": 4.5115, "p95_ms": 5.6263, "tokens": 2249, "tokens_per_second": 1049.0164479622076, "seconds": 2.1439129999999995}}, "trained": {"size": 505, "exact": 423, "token_hits": 1665, "target_tokens": 1753, "loss": 0.15045964799043593, "errors": {"delta_1": 46, "other_wrong_sum": 8, "delta_10": 21, "wrong_length": 7}, "speed": {"requests": 505, "p50_ms": 3.5017, "p95_ms": 4.6321, "tokens": 1758, "tokens_per_second": 1047.2892187472635, "seconds": 1.6786193999999999}}}}
+{"kind": "teacher", "seconds": 9.934723500045948, "split": "test_ood", "model": "untrained", "prompts": 505}
+{"kind": "teacher", "seconds": 10.014368899981491, "split": "test_ood", "model": "trained", "prompts": 505}
+{"kind": "progress", "seconds": 10.158719400060363, "split": "test_ood", "case": 25, "total": 505}
+{"kind": "progress", "seconds": 10.304165999987163, "split": "test_ood", "case": 50, "total": 505}
+{"kind": "progress", "seconds": 10.461353300022893, "split": "test_ood", "case": 75, "total": 505}
+{"kind": "progress", "seconds": 10.615755700040609, "split": "test_ood", "case": 100, "total": 505}
+{"kind": "progress", "seconds": 10.75632929999847, "split": "test_ood", "case": 125, "total": 505}
+{"kind": "progress", "seconds": 10.90529470006004, "split": "test_ood", "case": 150, "total": 505}
+{"kind": "progress", "seconds": 11.061108099995181, "split": "test_ood", "case": 175, "total": 505}
+{"kind": "progress", "seconds": 11.203898300067522, "split": "test_ood", "case": 200, "total": 505}
+{"kind": "progress", "seconds": 11.350761000066996, "split": "test_ood", "case": 225, "total": 505}
+{"kind": "progress", "seconds": 11.505233600037172, "split": "test_ood", "case": 250, "total": 505}
+{"kind": "progress", "seconds": 11.654782199999318, "split": "test_ood", "case": 275, "total": 505}
+{"kind": "progress", "seconds": 11.798460999969393, "split": "test_ood", "case": 300, "total": 505}
+{"kind": "progress", "seconds": 11.954464600072242, "split": "test_ood", "case": 325, "total": 505}
+{"kind": "progress", "seconds": 12.109572099987417, "split": "test_ood", "case": 350, "total": 505}
+{"kind": "progress", "seconds": 12.255735000013374, "split": "test_ood", "case": 375, "total": 505}
+{"kind": "progress", "seconds": 12.400373900076374, "split": "test_ood", "case": 400, "total": 505}
+{"kind": "progress", "seconds": 12.561464600032195, "split": "test_ood", "case": 425, "total": 505}
+{"kind": "progress", "seconds": 12.714795800042339, "split": "test_ood", "case": 450, "total": 505}
+{"kind": "progress", "seconds": 12.864359800005332, "split": "test_ood", "case": 475, "total": 505}
+{"kind": "progress", "seconds": 13.016697800019756, "split": "test_ood", "case": 500, "total": 505}
+{"kind": "progress", "seconds": 13.047386200050823, "split": "test_ood", "case": 505, "total": 505}
+{"kind": "split_done", "seconds": 13.050555699970573, "split": "test_ood", "summary": {"untrained": {"size": 505, "exact": 0, "token_hits": 139, "target_tokens": 2311, "loss": 2.7184478045025724, "errors": {"missing_eos": 505}, "speed": {"requests": 505, "p50_ms": 4.692799999999999, "p95_ms": 5.8509, "tokens": 2525, "tokens_per_second": 1027.3679427349584, "seconds": 2.4577368}}, "trained": {"size": 505, "exact": 0, "token_hits": 500, "target_tokens": 2311, "loss": 7.470930319851686, "errors": {"invalid_format": 459, "wrong_length": 46}, "speed": {"requests": 505, "p50_ms": 0.9575, "p95_ms": 1.8949, "tokens": 551, "tokens_per_second": 1016.0956184702939, "seconds": 0.5422718000000005}}}}
+{"kind": "done", "seconds": 13.196829200023785}

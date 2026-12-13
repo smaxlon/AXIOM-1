@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM-1 · Architektur</title>
+<style>
+* { box-sizing:border-box }
+:root { color-scheme:dark; --bg:#0e1618; --panel:#151f21; --line:#2b3c3e; --text:#edf7f4; --muted:#a9bfba; --mint:#84e4c4; --violet:#c3b4ff; --amber:#f2c98a }
+body { margin:0; color:var(--text); background:var(--bg); font:15px/1.5 system-ui,sans-serif }
+header,main,footer { width:min(1250px,calc(100% - 48px)); margin:auto }
+header,footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:19px 0; color:var(--muted); font-size:13px }
+header { border-bottom:1px solid var(--line) } footer { border-top:1px solid var(--line) }
+a { color:var(--mint); text-underline-offset:3px }
+.mono, output, th, .brand, .shape, .axis { font-family:Consolas,monospace }
+.brand { letter-spacing:.16em; font-size:12px; color:var(--mint) }
+.hero { padding:30px 0 20px }
+h1 { margin:0 0 8px; font-size:clamp(2rem,4.6vw,4.7rem); letter-spacing:-.06em; line-height:1 }
+h2 { font-size:20px; letter-spacing:-.025em; margin:0 0 12px }
+h3 { font-size:14px; margin:0 0 7px }
+p { color:var(--muted); margin:0 }
+.status { display:inline-block; margin-bottom:12px; color:var(--amber); font-size:13px }
+.stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; border:1px solid var(--line); background:var(--line); overflow:hidden; border-radius:12px }
+.stat { background:var(--panel); padding:11px 15px }
+.stat span { color:var(--muted); font-size:12px; display:block }
+.stat output { color:var(--mint); font-size:clamp(16px,2.4vw,25px) }
+.card { min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--panel) }
+.controls { display:flex; align-items:end; flex-wrap:wrap; gap:10px 16px; margin-bottom:12px }
+.controls label { min-width:110px }
+label { display:grid; gap:4px; color:var(--muted); font-size:12px }
+select { background:var(--bg); color:var(--text); font:14px/1.4 system-ui,sans-serif; padding:6px; border:1px solid var(--line); border-radius:5px }
+select:focus-visible, summary:focus-visible { outline:2px solid var(--mint); outline-offset:3px }
+.pipeline { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:12px 0 }
+.step { padding:8px; background:var(--bg); border:1px solid var(--line); border-radius:6px }
+.step span { color:var(--mint); display:block }
+.shape { font-size:12px; color:var(--mint) }
+.dimensions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:6px; overflow:hidden }
+.dimension { padding:5px 8px; background:var(--bg); font-size:12px }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; margin:12px 0 }
+.note { font-size:12px; margin-top:8px }
+.scroll { overflow:auto }
+.matrix { display:grid; gap:3px; width:max-content; max-width:none; align-items:center }
+.axis { text-align:center; font-size:11px; color:var(--muted) }
+.axis-side { text-align:right; padding-right:4px }
+.cell { display:grid; place-items:center; border-radius:3px; font:10px Consolas,monospace; min-height:20px; border:1px solid #ffffff15 }
+.cell.blocked { background:#202a2d; color:#849491 }
+.cell.allowed { background:#284f44; color:#cbffef }
+.legend { color:var(--muted); font-size:12px; margin:3px 0 8px }
+.legend b { color:var(--mint) }
+.bars { list-style:none; margin:0; padding:0; display:grid; gap:3px }
+.bars li { display:grid; grid-template-columns:46px 1fr 65px; gap:7px; align-items:center; font:12px Consolas,monospace }
+.track { height:10px; background:#263334; border-radius:2px }
+.fill { height:100%; display:block; background:var(--mint); border-radius:2px }
+.percent { text-align:right }
+.compact { margin-top:10px }
+table { border-collapse:collapse; text-align:left; font-size:12px }
+td,th { padding:5px 8px; border-bottom:1px solid var(--line); white-space:nowrap; font-weight:normal }
+th { color:var(--muted) }
+.muted { color:var(--muted) } .target { color:var(--mint) }
+details { margin-top:9px; font-size:12px; color:var(--muted) }
+summary { cursor:pointer; color:var(--text) }
+@media(max-width:900px) { .grid { grid-template-columns:1fr } }
+@media(max-width:560px) {
+  header,main,footer { width:calc(100% - 26px) }
+  .stats,.pipeline,.dimensions { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .card,.stat { padding:10px }
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">ENSAR AI LABS</span>
+  <nav><a href="lab.html">Datenlabor</a> · Architektur · <a href="training.html">Training</a> · <a href="benchmark.html">Benchmark</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <span id="status" class="status mono"></span>
+    <h1>AXIOM-1 · Architektur</h1>
+    <p>Untersuche einen echten Forward Pass durch den zufällig initialisierten Decoder.</p>
+  </section>
+  <section class="stats" aria-label="Gemessene Modelldaten">
+    <div class="stat"><span>Parameter</span><output id="parameters"></output></div>
+    <div class="stat"><span>Decoderblöcke × Köpfe</span><output id="depth"></output></div>
+    <div class="stat"><span>Modellbreite</span><output id="width"></output></div>
+    <div class="stat"><span>Kontextlimit</span><output id="context"></output></div>
+  </section>
+  <section class="card compact">
+    <div class="controls">
+      <label>Datensatz-Prompt <select id="prompt"></select></label>
+      <label>Decoderblock <select id="block"></select></label>
+    </div>
+    <h2>Tensorfluss</h2>
+    <div id="pipeline" class="pipeline"></div>
+    <div id="dims" class="dimensions"></div>
+    <details><summary>Parameter nach Modul</summary><div id="groups" class="mono compact"></div></details>
+  </section>
+  <div class="grid">
+    <section class="card">
+      <h2>Kausale Self-Attention</h2>
+      <div class="controls">
+        <label>Ansicht <select id="view"><option value="mask">Kausalmaske</option><option value="head">Attention-Gewichte</option></select></label>
+        <label>Kopf <select id="head"></select></label>
+      </div>
+      <p class="legend">Zeile: anfragendes Token · Spalte: gelesenes Token</p>
+      <div class="scroll"><div id="attention" class="matrix"></div></div>
+      <p id="causality" class="note"></p>
+    </section>
+    <section class="card">
+      <h2>Next-Token-Wahrscheinlichkeiten</h2>
+      <div class="controls"><label>Präfix bis einschließlich <select id="position"></select></label></div>
+      <p id="prefix" class="legend mono"></p>
+      <ol id="probabilities" class="bars"></ol>
+      <p id="sum" class="note"></p>
+    </section>
+    <section class="card">
+      <h2>Embedding-Matrizen</h2>
+      <div class="controls">
+        <label>Matrix <select id="embedding"><option value="token">Token-Embedding</option><option value="position">Positions-Embedding</option></select></label>
+        <label>Spalten <select id="columns"></select></label>
+      </div>
+      <p id="embedding-info" class="legend"></p>
+      <div class="scroll"><div id="embedding-grid" class="matrix"></div></div>
+      <p class="note">Mint markiert positive Gewichte, Violett negative. Ein Feld zeigt beim Darüberfahren den tatsächlichen Wert.</p>
+    </section>
+    <section class="card">
+      <h2>Input und verschobenes Target</h2>
+      <div class="scroll"><table id="shift" aria-label="Token-Zuordnung"></table></div>
+      <p class="note">„–“ markiert ignorierte Targets. Das Token „=“ ist der Eingabepunkt für die erste Antwortziffer.</p>
+      <p id="forward" class="note"></p>
+    </section>
+  </div>
+</main>
+<footer><span id="metadata"></span><span>Momentaufnahme eines lokalen CPU-Laufs</span></footer>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+const data = JSON.parse(document.querySelector('#data').textContent);
+const $ = id => document.getElementById(id);
+const number = new Intl.NumberFormat('de-DE');
+const decimal = (x, places) => x.toLocaleString('de-DE', {minimumFractionDigits:places, maximumFractionDigits:places});
+const range = n => Array.from({length:n}, (_, i) => i);
+const shape = dims => '[' + dims.join(', ') + ']';
+const token = id => data.tokens[id] ?? '–';
+const active = () => data.cases[Number($('prompt').value)];
+const addOptions = (id, values) => $(id).replaceChildren(...values.map((text, i) => new Option(text, i)));
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className ?? '';
+  return node;
+}
+function setMatrix(id, colLabels, rowLabels, cell, cellWidth) {
+  const grid = $(id);
+  grid.style.gridTemplateColumns = 'max-content repeat(' + colLabels.length + ', ' + cellWidth + 'px)';
+  const children = [element('span', ''), ...colLabels.map(label => element('span', label, 'axis'))];
+  rowLabels.forEach((label, i) => {
+    children.push(element('span', label, 'axis axis-side'));
+    colLabels.forEach((_, j) => children.push(cell(i, j)));
+  });
+  grid.replaceChildren(...children);
+}
+function renderPipeline() {
+  const trace = active().trace;
+  const block = trace.blocks[Number($('block').value)];
+  const steps = [['Token-IDs',trace.input_ids], ['Token + Position',trace.combined],
+                 ['Kausale Decoderblöcke',block.block_output], ['LayerNorm → Logits',trace.logits]];
+  $('pipeline').replaceChildren(...steps.map(([label, dims]) => {
+    const node = element('div', label, 'step');
+    node.append(element('span', shape(dims), 'shape'));
+    return node;
+  }));
+  const dimensions = [['Tokenvektoren', trace.token_vectors], ['Positionsvektoren', trace.position_vectors],
+    ['Query', block.query], ['Key', block.key], ['Value', block.value], ['Attention-Scores', block.scores],
+    ['Attention-Ausgabe', block.attention_output], ['FFN-Zwischenraum', block.feedforward_hidden],
+    ['Blockausgabe', block.block_output]];
+  $('dims').replaceChildren(...dimensions.map(([name, dims]) => {
+    const node = element('div', name + ' ', 'dimension');
+    node.append(element('span', shape(dims), 'shape'));
+    return node;
+  }));
+}
+function renderAttention() {
+  const sample = active();
+  const block = sample.trace.blocks[Number($('block').value)];
+  const head = block.attention[Number($('head').value)];
+  const showMask = $('view').value === 'mask';
+  $('head').disabled = showMask;
+  const labels = sample.ids.map(token);
+  setMatrix('attention', labels, labels, (row, col) => {
+    const allowed = block.allowed[row][col];
+    const weight = head[row][col];
+    const label = showMask ? (allowed ? '1' : '0') : decimal(weight, 2);
+    const node = element('span', label, 'cell ' + (allowed ? 'allowed' : 'blocked'));
+    if (!showMask && allowed) node.style.backgroundColor = 'rgba(95, 209, 171, ' + (0.12 + 0.62 * weight) + ')';
+    node.title = 'Position ' + row + ' → ' + col + ' · ' + (showMask ? (allowed ? 'sichtbar' : 'gesperrt') : weight.toPrecision(7));
+    return node;
+  }, 48);
+}
+function renderProbabilities() {
+  const sample = active();
+  const position = Number($('position').value);
+  const probabilities = sample.probabilities[position];
+  const rank = probabilities.map((value, id) => ({value, id})).sort((a,b) => b.value - a.value);
+  $('prefix').textContent = sample.ids.slice(0, position + 1).map(token).join(' ');
+  $('probabilities').replaceChildren(...rank.map(({value, id}) => {
+    const row = element('li', '');
+    const track = element('span', '', 'track');
+    const fill = element('i', '', 'fill');
+    fill.style.width = (100 * value / rank[0].value) + '%';
+    track.append(fill);
+    row.append(element('span', token(id)), track, element('span', decimal(value * 100, 2) + ' %', 'percent'));
+    return row;
+  }));
+  $('sum').textContent = 'Summe ' + decimal(probabilities.reduce((a,b) => a+b, 0) * 100, 2) +
+    ' %. Alle Token des Vokabulars sind sichtbar. Die Balken sind auf den größten Wert normiert.';
+}
+function renderEmbedding() {
+  const selected = $('embedding').value;
+  const matrix = data.embeddings[selected];
+  const rows = selected === 'token' ? data.tokens : range(matrix.length);
+  const start = Number($('columns').value) * 8;
+  const cols = range(Math.min(8, matrix[0].length - start)).map(i => i + start);
+  const max = Math.max(...matrix.flat().map(Math.abs));
+  $('embedding-info').textContent = shape([matrix.length, matrix[0].length]) +
+    ' · Zeilen: ' + (selected === 'token' ? 'Vokabular' : 'Position') + ' · Spalten: Merkmale';
+  setMatrix('embedding-grid', cols, rows, (i, j) => {
+    const value = matrix[i][cols[j]];
+    const node = element('span', decimal(value, 3), 'cell');
+    const rgb = value >= 0 ? '95, 209, 171' : '176, 152, 248';
+    node.style.backgroundColor = 'rgba(' + rgb + ', ' + (0.09 + 0.55 * Math.abs(value) / max) + ')';
+    node.title = rows[i] + ' · Spalte ' + cols[j] + ' · ' + value.toPrecision(7);
+    return node;
+  }, 54);
+}
+function renderShift() {
+  const shift = active().shift;
+  $('shift').replaceChildren(...[
+    ['Sequenzposition', range(shift.input.length), 'muted'],
+    ['Input', shift.input.map(token), ''],
+    ['Target', shift.target.map(token), 'target'],
+  ].map(([label, values, css]) => {
+    const row = element('tr', '', css);
+    const head = element('th', label);
+    head.scope = 'row';
+    row.append(head, ...values.map(value => element('td', value)));
+    return row;
+  }));
+}
+function renderPrompt() {
+  const ids = active().ids;
+  addOptions('position', ids.map((id, i) => i + ' · ' + token(id)));
+  $('position').value = ids.length - 1;
+  renderPipeline();
+  renderAttention();
+  renderProbabilities();
+  renderShift();
+}
+$('status').textContent = data.status.toUpperCase() + ' · ' + data.optimizer_steps + ' Optimizer-Schritte';
+$('parameters').textContent = number.format(data.parameters);
+$('depth').textContent = data.config.layers + ' × ' + data.config.heads;
+$('width').textContent = data.config.width;
+$('context').textContent = data.config.context_size + ' Token';
+$('groups').textContent = Object.entries(data.parameter_groups).map(([name,value]) => name + ' ' + number.format(value)).join(' · ');
+$('metadata').textContent = 'PyTorch ' + data.torch + ' · ' + data.device + ' · Modell-Seed ' + data.seed +
+  ' · ' + number.format(data.data.rows) + ' geprüfte Aufgaben · ' + data.data.overlap + ' Split-Überschneidungen';
+const c = data.causality;
+$('causality').textContent = c.before + ' → ' + c.after +
+  ' · Max. Logit-Änderung im Präfix (' + c.prefix_tokens + ' Token): ' + c.prefix_max.toPrecision(3) +
+  ' · Im Suffix: ' + c.suffix_max.toPrecision(3) + ' · Max. Gewicht auf gesperrtem Feld: ' + c.masked_max;
+const f = data.forward_batch;
+$('forward').textContent = 'Forward Pass mit drei Trainingsbeispielen: ' + shape(f.inputs) + ' → ' +
+  shape(f.logits) + ' · Kreuzentropie auf Antwort + EOS: ' + decimal(f.answer_loss, 4) + ' vor dem Training.';
+addOptions('prompt', data.cases.map(item => (item.split === 'train' ? 'Training' : 'Validierung') + ' · ' + item.prompt));
+addOptions('block', range(data.config.layers).map(i => 'Block ' + (i + 1)));
+addOptions('head', range(data.config.heads).map(i => 'Kopf ' + (i + 1)));
+addOptions('columns', range(Math.ceil(data.config.width / 8)).map(i =>
+  (i * 8) + '–' + Math.min(i * 8 + 7, data.config.width - 1)));
+$('prompt').addEventListener('change', renderPrompt);
+$('block').addEventListener('change', () => { renderPipeline(); renderAttention(); });
+for (const id of ['view','head']) $(id).addEventListener('change', renderAttention);
+for (const id of ['embedding','columns']) $(id).addEventListener('change', renderEmbedding);
+$('position').addEventListener('change', renderProbabilities);
+renderPrompt();
+renderEmbedding();
+</script>
+</body>
+</html>

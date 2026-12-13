@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM-1 · Training</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e1618;--panel:#151f21;--line:#304245;--text:#eef7f4;--muted:#a9bfba;--mint:#84e4c4;--amber:#f2c98a;--violet:#c3b4ff}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1260px,calc(100% - 44px));margin:auto}
+header,footer{padding:16px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+header{border-bottom:1px solid var(--line)}footer{border-top:1px solid var(--line);margin-top:14px}
+a{color:var(--mint);text-underline-offset:3px}
+.mono,output,.brand,td.number{font-family:Consolas,monospace}
+.brand{letter-spacing:.16em;color:var(--mint)}
+h1{font-size:clamp(2.5rem,5.3vw,4.7rem);line-height:1;margin:0 0 7px;letter-spacing:-.06em}
+h2{font-size:19px;margin:0;letter-spacing:-.02em}
+p{color:var(--muted);margin:0}.hero{padding:22px 0 16px}.here{color:var(--text)}
+.tracking{display:grid;grid-template-columns:1fr auto;gap:4px 12px;color:var(--muted);font-size:13px;margin:0 0 12px}
+progress{width:100%;height:8px;grid-column:1/-1;accent-color:var(--mint)}
+.status{color:var(--mint)}.status.error{color:#ffac9e}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stat{background:var(--panel);padding:10px 13px}.stat span{color:var(--muted);font-size:12px;display:block}.stat output{color:var(--mint);font-size:clamp(17px,2.4vw,27px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px}
+.wide{grid-column:1/-1}.title{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}
+.chart{position:relative;margin:3px 0 0}.plot{display:block;width:100%;height:160px}.wide .plot{height:175px}
+.detail{min-height:20px;margin-top:1px;font:12px/1.55 Consolas,monospace;color:var(--muted)}
+.legend{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:5px 15px}
+.mark::before{content:'';display:inline-block;width:10px;height:3px;background:var(--color);vertical-align:middle;margin-right:5px}
+label{color:var(--muted);font-size:13px}
+select{font:13px system-ui,sans-serif;color:var(--text);border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:5px}
+input{accent-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:6px;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--muted)}
+.scroll{overflow-x:auto}.good{color:var(--mint)}.bad{color:var(--amber)}
+.note{margin-top:7px;font-size:12px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><span class="brand">ENSAR AI LABS</span><nav><a href="lab.html">Datenlabor</a> · <a href="architecture.html">Architektur</a> · <span class="here">Training</span> · <a href="benchmark.html">Benchmark</a></nav></header>
+<main>
+  <section class="hero"><h1>AXIOM-1 · Training</h1><p id="config">Der Monitor wartet auf den ersten Eintrag des Trainingsprozesses.</p></section>
+  <div class="tracking"><span id="status" class="status" role="status">Warte auf Training</span><span id="steps"></span><progress id="progress" max="1" value="0" aria-label="Trainingsfortschritt"></progress></div>
+  <section class="stats" aria-label="Aktuelle Messwerte">
+    <div class="stat"><span>Train Loss · letzte Epoche</span><output id="train-loss">–</output></div>
+    <div class="stat"><span>Validation Loss</span><output id="val-loss">–</output></div>
+    <div class="stat"><span>Exakte Antworten · Validierung</span><output id="accuracy">–</output></div>
+    <div class="stat"><span>Gewichtsänderung · L2</span><output id="drift">–</output></div>
+  </section>
+  <div class="grid">
+    <section class="card">
+      <div class="title"><h2>Cross-Entropy Loss</h2><label><input id="show-batches" type="checkbox" checked> Batches zeigen</label></div>
+      <div id="loss"></div>
+    </section>
+    <section class="card"><h2>Exakte Antworten · Validierung</h2><div id="exact"></div><p class="note">Greedy ab dem Prompt. Gezählt wird eine vollständige, vom Prüfer akzeptierte Summe mit Endtoken.</p></section>
+    <section class="card">
+      <div class="title"><h2>Gradienten</h2><label><input id="show-clipping" type="checkbox" checked> Clipping-Schwelle</label></div>
+      <div id="grad"></div><p id="clip-detail" class="note"></p>
+    </section>
+    <section class="card">
+      <div class="title"><h2>Veränderung der Gewichte</h2><label>Maß <select id="drift-mode"><option value="absolute">L2-Abstand</option><option value="relative">Relativ zur Initialnorm</option></select></label></div>
+      <div id="weights"></div>
+    </section>
+    <section class="card"><h2>Learning Rate</h2><div id="lr"></div></section>
+    <section class="card"><h2>CPU-Auslastung</h2><div id="cpu"></div><p id="ram" class="note"></p></section>
+    <section class="card wide">
+      <div class="title"><h2>Modellantworten vergleichen</h2><label>Messung <select id="epoch"><option value="latest">Neueste Messung</option></select></label></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Validierungsaufgabe</th><th>Sollantwort</th><th>Vor dem Training</th><th>Gewählte Messung</th><th>Prüfung</th></tr></thead>
+        <tbody id="samples"></tbody>
+      </table></div>
+      <p class="note">„&lt;eos&gt;“ markiert das tatsächlich generierte Endtoken. Die angezeigten Beispiele sind für alle Epochen identisch.</p>
+    </section>
+  </div>
+</main>
+<footer><span id="source"></span><span>ENSAR AI LABS · AXIOM-1</span></footer>
+<script id="snapshot" type="application/json">__EVENTS__</script>
+<script>
+const $ = id => document.getElementById(id);
+const embedded = JSON.parse($('snapshot').textContent);
+const colors = {mint:'#84e4c4', violet:'#c3b4ff', amber:'#f2c98a', subdued:'#547d74'};
+const fmt = (n, digits=2) => n == null ? '–' : n.toLocaleString('de-DE',{maximumFractionDigits:digits,minimumFractionDigits:digits});
+const count = n => Number(n).toLocaleString('de-DE');
+const charts = {};
+let events = [];
+function makeChart(id) {
+  const wrap = document.createElement('div');
+  wrap.className = 'chart';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'plot';
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label', $(id).closest('section').querySelector('h2').textContent);
+  const detail = Object.assign(document.createElement('div'),{className:'detail'});
+  const legend = Object.assign(document.createElement('div'),{className:'legend'});
+  wrap.append(canvas);
+  $(id).append(wrap,legend,detail);
+  const state = {canvas,detail,legend,series:[],maxStep:1};
+  new ResizeObserver(() => paint(state)).observe(canvas);
+  canvas.addEventListener('pointermove', e => {
+    const dx = (e.clientX - canvas.getBoundingClientRect().left - 45) / (canvas.clientWidth - 57);
+    state.hover = Math.max(0, Math.min(1,dx)) * state.maxStep;
+    paint(state);
+  });
+  canvas.addEventListener('pointerleave', () => { state.hover = null; paint(state); });
+  return state;
+}
+function paint(state) {
+  const {canvas,detail,series,maxStep} = state;
+  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1;
+  if (w < 70 || h < 50) return;
+  canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const left=45, right=w-12, top=10, bottom=h-25;
+  ctx.font='11px Consolas, monospace';
+  const values = series.flatMap(s=>s.points.map(p=>p[1]));
+  if (!values.length) {
+    ctx.fillStyle='#a9bfba';
+    ctx.fillText('Warte auf den ersten Messpunkt',left,30);
+    detail.textContent='';
+    return;
+  }
+  const maxY = state.fixedMax ?? Math.max(...values)*1.1;
+  const yMax = maxY || 1;
+  const x = step=>left+step*(right-left)/maxStep;
+  const y = value=>bottom-value*(bottom-top)/yMax;
+  for(let i=0;i<=4;i++) {
+    const max = yMax*i/4, py=y(max);
+    ctx.beginPath(); ctx.strokeStyle='#304245'; ctx.moveTo(left,py); ctx.lineTo(right,py); ctx.stroke();
+    ctx.fillStyle='#a9bfba'; ctx.textAlign='right'; ctx.fillText(fmt(max,state.digits),left-4,py+4);
+  }
+  for(let i=0;i<=4;i++) {
+    const step = Math.round(maxStep*i/4);
+    ctx.textAlign=i===0?'left':i===4?'right':'center';
+    ctx.fillText(count(step),x(maxStep*i/4),h-7);
+  }
+  for(const s of series) {
+    ctx.beginPath(); ctx.strokeStyle=s.color; ctx.fillStyle=s.color; ctx.lineWidth=s.width??1.8;
+    s.points.forEach(([step,value],i)=>i ? ctx.lineTo(x(step),y(value)) : ctx.moveTo(x(step),y(value)));
+    ctx.stroke();
+    if(s.points.length<=24) for(const [step,value] of s.points){
+      ctx.beginPath(); ctx.arc(x(step),y(value),2.6,0,Math.PI*2); ctx.fill();
+    }
+  }
+  const hover = state.hover;
+  if(hover != null){
+    ctx.strokeStyle='#a9bfba'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(x(hover),top); ctx.lineTo(x(hover),bottom); ctx.stroke();
+  }
+  detail.textContent=series.filter(s=>s.points.length).map(s=>{
+    const point=hover==null ? s.points.at(-1) : s.points.reduce((best,p)=>Math.abs(p[0]-hover)<Math.abs(best[0]-hover)?p:best);
+    return s.label+' '+fmt(point[1],state.digits)+' (Schritt '+count(point[0])+')';
+  }).join(' · ');
+}
+function chart(id, series, maxStep, digits, fixedMax) {
+  const state=charts[id]??(charts[id]=makeChart(id));
+  Object.assign(state,{series,maxStep,digits,fixedMax});
+  state.legend.replaceChildren(...series.map(s=>{
+    const span=Object.assign(document.createElement('span'),{className:'mark',textContent:s.label});
+    span.style.setProperty('--color',s.color);
+    return span;
+  }));
+  paint(state);
+}
+const line=(label,color,points,width)=>({label,color,points,width});
+const points=(rows,fn)=>rows.map(e=>[e.step,fn(e)]).filter(p=>Number.isFinite(p[1]));
+function render() {
+  const initial=events.find(e=>e.kind==='start');
+  const epochs=events.filter(e=>e.kind==='epoch');
+  const steps=events.filter(e=>e.kind==='step');
+  const last=events.at(-1);
+  if(!initial) {
+    if(last?.kind==='error') { $('status').classList.add('error'); $('status').textContent=last.message; }
+    return;
+  }
+  const epoch=epochs.at(-1), step=steps.at(-1);
+  const done=last.kind==='done', failed=last.kind==='error';
+  const c=initial.config;
+  $('config').textContent=count(initial.parameters)+' Parameter · Batch '+c.batch_size+' · LR '+fmt(c.lr,3)+
+    ' · '+initial.epochs+' Epochen · Seed '+c.seed+' · CPU / '+c.threads+' Threads';
+  $('status').textContent=failed?last.message:done?'Training abgeschlossen':steps.length?'Training läuft':'Validierung vor dem ersten Update';
+  $('status').classList.toggle('error',failed);
+  $('steps').textContent=count(step?.step??0)+' / '+count(initial.total_steps)+' Schritte · '+fmt(last.seconds,0)+' s';
+  $('progress').max=initial.total_steps; $('progress').value=step?.step??0;
+  $('train-loss').textContent=fmt(epoch?.train_loss,4);
+  $('val-loss').textContent=fmt(epoch?.validation.loss,4);
+  $('accuracy').textContent=epoch?fmt(epoch.validation.accuracy*100,2)+' %':'–';
+  $('drift').textContent=fmt(step?.weight_drift??epoch?.weight_drift,4);
+  $('source').textContent=(embedded?'Aufzeichnung':'Live-Monitor')+' · PyTorch '+initial.torch+
+    ' · '+count(initial.dataset.splits.validation.rows)+' Validierungsaufgaben';
+  const maxStep=Math.max(1,step?.step??0);
+  const loss=[line('Train · Epoche',colors.mint,points(epochs,e=>e.train_loss)),
+    line('Validierung',colors.violet,points(epochs,e=>e.validation.loss))];
+  if($('show-batches').checked) loss.unshift(line('Train · Batch',colors.subdued,points(steps,e=>e.loss),1));
+  chart('loss',loss,maxStep,2);
+  chart('exact',[line('Exact Match (%)',colors.mint,points(epochs,e=>100*e.validation.accuracy))],maxStep,2,100);
+  const grad=[line('Gradienten-L2 vor Clipping',colors.violet,points(steps,e=>e.grad_norm),1)];
+  if($('show-clipping').checked) grad.push(line('Schwelle',colors.amber,points(steps,e=>c.clip)));
+  chart('grad',grad,maxStep,2);
+  $('clip-detail').textContent=count(steps.filter(s=>s.clipped).length)+' Schritte über der Clipping-Schwelle.';
+  const relative=$('drift-mode').value==='relative';
+  chart('weights',[line(relative?'Relativer L2-Abstand (%)':'L2 von Startgewichten',colors.mint,
+    points([epochs[0],...steps].filter(Boolean),e=>relative?e.relative_drift*100:e.weight_drift))],maxStep,2);
+  chart('lr',[line('AdamW Learning Rate',colors.mint,points(steps,e=>e.lr))],maxStep,4);
+  const measured=events.filter(e=>e.hardware);
+  chart('cpu',[line('Gesamtsystem (%)',colors.violet,points(measured,e=>e.hardware.system_cpu)),
+    line('Trainer von Gesamt-CPU (%)',colors.mint,points(measured,e=>e.hardware.process_cpu))],maxStep,0,100);
+  const hardware=measured.at(-1)?.hardware;
+  $('ram').textContent='RAM System '+fmt(hardware?.system_ram_gib,2)+' GiB · Working Set Trainer '+fmt(hardware?.process_ram_mib,0)+' MiB';
+  const selector=$('epoch');
+  if(selector.options.length!==epochs.length+1){
+    const old=selector.value;
+    selector.replaceChildren(new Option('Neueste Messung','latest'),
+      ...epochs.map(e=>new Option(e.epoch===0?'Initialisierung':'Epoche '+e.epoch,String(e.epoch))));
+    selector.value=old;
+  }
+  const selected=selector.value==='latest'?epoch:epochs.find(e=>String(e.epoch)===selector.value);
+  const response=r=>r.generated+(r.ended?' <eos>':'') || '(leer)';
+  $('samples').replaceChildren(...(selected?.validation.samples??[]).map((r,i)=>{
+    const row=document.createElement('tr');
+    const verdict={correct:'Korrekt',wrong_sum:'Falsche Summe',missing_eos:'Endtoken fehlt',invalid_format:'Ungültiges Format'}[r.outcome];
+    for(const [index,value] of [r.prompt,r.answer,response(epochs[0].validation.samples[i]),response(r),verdict].entries()){
+      const cell=row.insertCell(); cell.textContent=value;
+      cell.className=index===4?(r.outcome==='correct'?'good':'bad'):'number';
+    }
+    return row;
+  }));
+}
+for(const id of ['show-batches','show-clipping','drift-mode','epoch']) $(id).addEventListener('change',render);
+async function poll(){
+  try{
+    const response=await fetch('/events',{cache:'no-store'});
+    if(!response.ok) throw Error(response.status);
+    const next=await response.json();
+    if(next.length!==events.length){events=next;render();}
+  }catch{
+    $('status').textContent='Verbindung zum lokalen Monitor wird erneut geprüft';
+  }
+  if(!['done','error'].includes(events.at(-1)?.kind)) setTimeout(poll,900);
+}
+if(embedded){events=embedded;render();} else poll();
+</script>
+</body>
+</html>

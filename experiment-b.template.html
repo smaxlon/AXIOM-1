@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM-1 · Experiment B</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e1618;--panel:#151f21;--line:#304245;--text:#eef7f4;--muted:#a9bfba;--mint:#84e4c4;--violet:#c3b4ff;--amber:#f2c98a}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1260px,calc(100% - 44px));margin:auto}
+header,footer{padding:16px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+footer{border-bottom:0;border-top:1px solid var(--line);margin-top:14px}
+a{color:var(--mint);text-underline-offset:3px}
+.mono,.brand,.numeric,output{font-family:Consolas,monospace}.brand{letter-spacing:.16em;color:var(--mint)}
+h1{font-size:clamp(2rem,4.9vw,4.7rem);line-height:1;margin:0 0 8px;letter-spacing:-.06em}h2{font-size:19px;margin:0 0 8px;letter-spacing:-.02em}h3{font-size:15px;margin:0}
+p{color:var(--muted);margin:0}.hero{padding:23px 0 13px}.note{font-size:12px;margin-top:6px}
+.progress{display:grid;grid-template-columns:1fr auto;gap:6px 12px;color:var(--muted);font-size:13px;margin:0 0 12px}
+progress{width:100%;height:8px;grid-column:1/-1;accent-color:var(--mint)}.status{color:var(--mint)}.status.error{color:#ffac9e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:11px 0}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px}
+.wide{grid-column:1/-1}.title{display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap}
+.big{font-size:clamp(23px,3vw,38px);line-height:1.2;color:var(--mint)}.normal{color:var(--violet)}.reversed{color:var(--mint)}
+.controls{display:flex;align-items:end;flex-wrap:wrap;gap:7px 12px}.controls label{color:var(--muted);font-size:12px;display:grid;gap:3px}
+select,button{font:13px system-ui,sans-serif;color:var(--text);border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:5px 8px}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+th,td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--muted)}
+.good{color:var(--mint)}.bad{color:var(--amber)}
+.plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.plot{display:block;width:100%;height:158px}.detail{min-height:18px;color:var(--muted);font:12px Consolas,monospace}
+.legend{display:flex;flex-wrap:wrap;gap:4px 13px;color:var(--muted);font-size:12px;margin:3px 0}
+.mark::before{content:'';display:inline-block;width:10px;height:3px;background:var(--color);vertical-align:middle;margin-right:5px}
+.hist{display:grid;gap:7px}.hist-row{display:grid;grid-template-columns:25px 1fr 38px;gap:3px 7px;align-items:center}
+.hist-label{grid-row:span 3;color:var(--muted)}.track{height:6px;background:#29393a;border-radius:4px}.fill{height:100%;display:block;border-radius:4px}
+.range{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+@media(max-width:850px){.plots,.grid{grid-template-columns:1fr}header,main,footer{width:calc(100% - 26px)}}
+</style>
+</head>
+<body>
+<header><span class="brand">ENSAR AI LABS</span><nav><a href="lab.html">Datenlabor</a> · <a href="training.html">Training</a> · <a href="benchmark.html">Benchmark</a> · <a href="experiment-a.html">Experiment A</a> · Experiment B</nav></header>
+<main>
+  <section class="hero"><h1>Experiment B · Antwortreihenfolge</h1><p id="subtitle">Gepaarter Lauf mit gleicher Architektur und identischen Startgewichten.</p></section>
+  <div class="progress"><span id="status" class="status" role="status">Warte auf Experiment</span><span id="completion"></span><progress id="progress" value="0" max="1280" aria-label="Updates pro Arm"></progress></div>
+  <div id="body" hidden>
+  <div class="grid">
+    <article class="card"><h3>Vorwärts · 120</h3><output id="normal-score" class="big normal">–</output><p id="normal-note"></p></article>
+    <article class="card"><h3>Einer zuerst · 021</h3><output id="reversed-score" class="big">–</output><p id="reversed-note"></p></article>
+  </div>
+  <div class="plots">
+    <section class="card"><h2>Train und Validation Loss</h2><div id="loss"></div><p class="note">Durchgezogen: Validierung. Gestrichelt: Training.</p></section>
+    <section class="card"><h2>ID · Exact Match</h2><div id="id"></div></section>
+    <section class="card">
+      <div class="title"><h2>OOD · Verlauf</h2><div class="controls"><label>Messwert <select id="ood-metric">
+        <option value="exact">Exact Match</option><option value="empty_eos">Sofortiges EOS</option><option value="premature_eos">Vorzeitiges EOS</option><option value="carry">Übertragsstellen</option>
+      </select></label></div></div><div id="ood"></div>
+    </section>
+  </div>
+  <div class="grid">
+    <section class="card wide">
+      <h2>Vergleich der Diagnose-Splits</h2>
+      <div class="scroll"><table><thead><tr><th>Messpunkt</th><th>Modell</th><th>Validation Loss</th><th>ID exakt</th><th>OOD exakt</th><th>ID aufgefüllt exakt</th><th>Update-Zeit</th></tr></thead><tbody id="comparison"></tbody></table></div>
+    </section>
+    <section class="card wide title" aria-label="Diagnosefilter">
+      <div class="controls">
+        <label>Diagnosesplit <select id="split"><option value="test_ood">OOD · drei Stellen</option><option value="test_id">ID · gleicher Zahlenbereich</option><option value="id_zero_padded">ID · auf drei Stellen gefüllt</option></select></label>
+        <label>Diagnosepunkt <select id="epoch"><option value="latest">Neuester Messpunkt</option></select></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2>EOS und Stellenwerte</h2>
+      <div class="scroll"><table><thead><tr><th>Messwert</th><th>Vorwärts</th><th>Einer zuerst</th></tr></thead><tbody id="errors"></tbody></table></div>
+      <p class="note">Wir werten Ziffern an ihrem kanonischen Stellenwert. Fehlende Stellen und ungültige Ausgaben zählen als falsch.</p>
+    </section>
+    <section class="card">
+      <h2>Ausgabelängen</h2>
+      <div class="legend"><span class="mark" style="--color:#9baea9">Soll</span><span class="mark" style="--color:var(--violet)">Vorwärts</span><span class="mark" style="--color:var(--mint)">Einer zuerst</span></div>
+      <div id="lengths" class="hist"></div>
+      <p class="note">Emittierte Tokens vor EOS. 0 bedeutet sofortiges EOS. Ohne EOS zählt die vollständige Ausgabe.</p>
+    </section>
+    <section class="card wide">
+      <h2>Aufgaben nach Anzahl der Überträge</h2>
+      <div class="scroll"><table><thead><tr><th>Überträge</th><th>Vorwärts exakt</th><th>Einer zuerst exakt</th><th>Vorwärts · richtige Übertragsstellen</th><th>Einer zuerst · richtige Übertragsstellen</th></tr></thead><tbody id="carries"></tbody></table></div>
+    </section>
+    <section id="answer-card" class="card wide" hidden>
+      <div class="title"><h2>Antwortbeispiele · Epoche 20</h2><div class="controls"><label>Auswahl <select id="filter"><option value="all">Alle</option><option value="different">Unterschiedliche Antworten</option><option value="empty">Sofortiges EOS</option><option value="early">Vorzeitiges EOS</option></select></label></div></div>
+      <div class="scroll"><table><thead><tr><th>Prompt</th><th>Soll</th><th>Überträge</th><th>Vorwärts</th><th>Einer zuerst · roh</th><th>Einer zuerst · geprüft</th></tr></thead><tbody id="answers"></tbody></table></div>
+      <div class="range"><span id="range"></span><span><button type="button" id="prev">Zurück</button> <button type="button" id="next">Weiter</button></span></div>
+    </section>
+  </div>
+  </div>
+</main>
+<footer><span id="source"></span><span>ENSAR AI LABS · AXIOM-1</span></footer>
+<script id="snapshot" type="application/json">__SNAPSHOT__</script>
+<script>
+const $=id=>document.getElementById(id);
+const stored=JSON.parse($('snapshot').textContent);
+const arms=['normal','reversed'], labels={normal:'Vorwärts',reversed:'Einer zuerst'};
+const colors={normal:'#c3b4ff',reversed:'#84e4c4'};
+const charts={};
+let events=stored?.events??[], answers=stored?.answers??null,page=0;
+const count=n=>n.toLocaleString('de-DE');
+const decimal=(n,d=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const percent=(n,d)=>d?decimal(100*n/d)+' %':'–';
+const fraction=(n,d)=>d?count(n)+' / '+count(d):'–';
+const el=(tag,text,css='')=>Object.assign(document.createElement(tag),{textContent:text,className:css});
+function setRows(id,rows){
+  $(id).replaceChildren(...rows.map(fields=>{
+    const row=document.createElement('tr');
+    row.append(...fields.map(value=>Array.isArray(value)?el('td',value[0],value[1]):el('td',value)));
+    return row;
+  }));
+}
+function makeChart(id){
+  const canvas=el('canvas','','plot'),detail=el('p','','detail'),legend=el('div','','legend');
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label',$(id).closest('section').querySelector('h2').textContent);
+  $(id).append(canvas,legend,detail);
+  const state={canvas,detail,legend,series:[],maxEpoch:20,top:1,hover:null};
+  new ResizeObserver(()=>paint(state)).observe(canvas);
+  canvas.addEventListener('pointermove',e=>{
+    const dx=(e.clientX-canvas.getBoundingClientRect().left-36)/(canvas.clientWidth-48);
+    state.hover=Math.max(0,Math.min(1,dx))*state.maxEpoch; paint(state);
+  });
+  canvas.addEventListener('pointerleave',()=>{state.hover=null;paint(state);});
+  return state;
+}
+function paint(state){
+  const {canvas,detail,series,maxEpoch,top,hover}=state;
+  const w=canvas.clientWidth,h=canvas.clientHeight,scale=devicePixelRatio||1;
+  if(w<60||h<50)return;
+  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  const c=canvas.getContext('2d');c.scale(scale,scale);c.font='11px Consolas, monospace';
+  const x=e=>36+e*(w-48)/maxEpoch,y=v=>h-23-v*(h-33)/top;
+  for(let i=0;i<=4;i++){
+    const v=top*i/4,px=x(maxEpoch*i/4),py=y(v);
+    c.beginPath();c.strokeStyle='#304245';c.moveTo(36,py);c.lineTo(w-12,py);c.stroke();
+    c.fillStyle='#a9bfba';c.textAlign='right';c.fillText(decimal(v,top===100?0:1),32,py+4);
+    c.textAlign=i===0?'left':i===4?'right':'center';c.fillText(Math.round(maxEpoch*i/4),px,h-6);
+  }
+  for(const s of series){
+    c.beginPath();c.strokeStyle=s.color;c.fillStyle=s.color;c.setLineDash(s.dash?[4,4]:[]);
+    s.points.forEach(([e,v],i)=>i?c.lineTo(x(e),y(v)):c.moveTo(x(e),y(v)));
+    c.stroke();c.setLineDash([]);
+    if(s.points.length<=5) for(const [e,v] of s.points){
+      c.beginPath();c.arc(x(e),y(v),s.dash?1.7:3,0,Math.PI*2);c.fill();
+    }
+  }
+  if(hover!=null){
+    c.beginPath();c.strokeStyle='#a9bfba';c.moveTo(x(hover),10);c.lineTo(x(hover),h-23);c.stroke();
+  }
+  detail.textContent=series.filter(s=>s.points.length).map(s=>{
+    const [e,v]=hover==null?s.points.at(-1):s.points.reduce((best,p)=>Math.abs(p[0]-hover)<Math.abs(best[0]-hover)?p:best);
+    return s.label+' '+decimal(v,2)+' · E'+e;
+  }).join(' | ');
+}
+function updateChart(id,series,start,top){
+  const c=charts[id]??(charts[id]=makeChart(id));
+  Object.assign(c,{series,maxEpoch:start.epochs,top});
+  c.legend.replaceChildren(...arms.map(arm=>{
+    const span=el('span',labels[arm],'mark');span.style.setProperty('--color',colors[arm]);return span;
+  }));
+  paint(c);
+}
+function renderAnswers(){
+  $('answer-card').hidden=!answers;
+  if(!answers)return;
+  const split=$('split').value, filter=$('filter').value;
+  const models=answers.normal[split].answers.map((a,i)=>[a,answers.reversed[split].answers[i]]);
+  const filtered=models.filter(([a,b])=>filter==='all'||(filter==='different'&&(a.generated!==b.generated||a.ended!==b.ended))||
+    (filter==='empty'&&(a.empty_eos||b.empty_eos))||(filter==='early'&&(a.premature_eos||b.premature_eos)));
+  const limit=12,last=Math.max(0,Math.ceil(filtered.length/limit)-1);
+  page=Math.min(page,last);
+  const output=(a,raw=false)=>[((raw?a.raw_output:a.generated)||'∅')+(a.ended?' <eos>':''),a.outcome==='correct'?'good mono':'bad mono'];
+  const slice=filtered.slice(page*limit,(page+1)*limit);
+  setRows('answers',slice.map(([a,b])=>[[a.input_prompt,'mono'],[a.answer,'mono'],a.carries,output(a),output(b,true),output(b)]));
+  $('range').textContent=slice.length?count(page*limit+1)+'–'+count(page*limit+slice.length)+' von '+count(filtered.length):'Keine passenden Antworten';
+  $('prev').disabled=page===0;$('next').disabled=page===last;
+}
+function renderLengths(a,b){
+  $('lengths').replaceChildren(...Array.from({length:6},(_,length)=>{
+    const row=el('div','','hist-row');
+    row.append(el('span',length,'hist-label mono'));
+    for(const [data,color] of [[a.required_lengths,'#9baea9'],[a.lengths,colors.normal],[b.lengths,colors.reversed]]){
+      const n=data[length]??0,track=el('div','','track'),fill=el('i','','fill');
+      fill.style.width=(100*n/a.size)+'%';fill.style.background=color;
+      track.append(fill);row.append(track,el('span',count(n),'mono'));
+    }
+    return row;
+  }));
+}
+function render(){
+  const start=events.find(e=>e.kind==='start'),last=events.at(-1);
+  if(!start)return;
+  $('body').hidden=false;
+  const epochs=events.filter(e=>e.kind==='epoch'),d=events.filter(e=>e.kind==='diagnostic'),recent=d.at(-1);
+  const done=last.kind==='done',failed=last.kind==='error',step=last.step??events.findLast(e=>e.step!=null)?.step??0;
+  $('subtitle').textContent=count(start.parameters.normal)+' Parameter je Arm · Seed '+start.config.seed+
+    ' · Batch '+start.config.batch_size+' · LR '+decimal(start.config.lr,3)+' · '+start.epochs+' Epochen';
+  $('status').textContent=failed?last.message:done?'Beide Arme abgeschlossen':step?'Beide Arme werden trainiert':'Initialisierung und erste Diagnose';
+  $('status').classList.toggle('error',failed);
+  $('completion').textContent=count(step)+' / '+count(start.steps)+' Updates je Arm · '+decimal(last.seconds,0)+' s';
+  $('progress').max=start.steps;$('progress').value=step;
+  $('source').textContent=(stored?'Aufzeichnung':'Live-Monitor')+' · PyTorch '+start.torch+
+    (done?' · '+count(last.protected)+' Ursprungsdateien per SHA-256 bestätigt':'');
+  for(const arm of arms){
+    const m=recent?.arms[arm].test_ood.summary;
+    $(arm+'-score').textContent=m?percent(m.exact,m.size):'–';
+    $(arm+'-note').textContent=m?'OOD · '+fraction(m.exact,m.size)+' exakt · Epoche '+recent.epoch:'Warte auf Diagnose';
+  }
+  if(recent){
+    const at=epochs.find(e=>e.epoch===recent.epoch);
+    setRows('comparison',arms.map(arm=>{
+      const rows=recent.arms[arm], score=name=>fraction(rows[name].summary.exact,rows[name].summary.size);
+      return ['Epoche '+recent.epoch,[labels[arm],arm],decimal(at.arms[arm].val_loss,4),
+        score('test_id'),score('test_ood'),score('id_zero_padded'),decimal(at.arms[arm].update_seconds,1)+' s'];
+    }));
+  }
+  const loss=arms.flatMap(arm=>[['val_loss','Val',false],['train_loss','Train',true]].map(([key,label,dash])=>({
+    label:labels[arm]+' '+label,color:colors[arm],dash,points:epochs.filter(e=>e.arms[arm][key]!=null).map(e=>[e.epoch,e.arms[arm][key]])
+  })));
+  updateChart('loss',loss,start,Math.max(1,...loss.flatMap(s=>s.points.map(p=>p[1])))*1.07);
+  for(const [id,name,metric] of [['id','test_id','exact'],['ood','test_ood',$('ood-metric').value]]){
+    const lines=arms.map(arm=>({label:labels[arm],color:colors[arm],dash:arm==='reversed',points:d.map(e=>{
+      const m=e.arms[arm][name].summary;
+      return [e.epoch,metric==='carry'?100*m.carry_hits/m.carry_targets:100*m[metric]/m.size];
+    })}));
+    updateChart(id,lines,start,100);
+  }
+  const selector=$('epoch');
+  if(selector.options.length!==d.length+1){
+    const old=selector.value;
+    selector.replaceChildren(new Option('Neuester Messpunkt','latest'),...d.map(e=>new Option('Epoche '+e.epoch,String(e.epoch))));
+    selector.value=old;
+  }
+  const pick=selector.value==='latest'?recent:d.find(e=>String(e.epoch)===selector.value);
+  if(pick){
+    const split=$('split').value,a=pick.arms.normal[split],b=pick.arms.reversed[split];
+    const metrics=[['Sofortiges EOS','empty_eos','size'],['Vorzeitiges EOS','premature_eos','size'],
+      ['Einerstelle richtig','units_hit','size'],['Ziffern an Übertragsstellen richtig','carry_hits','carry_targets'],
+      ['Ziffern an übrigen Stellen richtig','plain_hits','plain_targets'],['Vereinbar mit ausgelassenem Übertrag','compatible_missed_carry','size']];
+    setRows('errors',metrics.map(([label,key,total])=>[label,fraction(a.summary[key],a.summary[total]),fraction(b.summary[key],b.summary[total])]));
+    setRows('carries',Object.keys(a.carries).map(k=>[k,fraction(a.carries[k].exact,a.carries[k].size),fraction(b.carries[k].exact,b.carries[k].size),
+      fraction(a.carries[k].carry_hits,a.carries[k].carry_targets),fraction(b.carries[k].carry_hits,b.carries[k].carry_targets)]));
+    renderLengths(a.summary,b.summary);
+  }
+  renderAnswers();
+}
+for(const id of ['split','epoch','filter','ood-metric']) $(id).addEventListener('change',()=>{page=0;render();});
+$('prev').addEventListener('click',()=>{page--;renderAnswers();});$('next').addEventListener('click',()=>{page++;renderAnswers();});
+async function poll(){
+  try{
+    const response=await fetch('/events',{cache:'no-store'});
+    if(!response.ok)throw Error(response.status);
+    events=await response.json();
+    const last=events.at(-1);
+    if(last?.kind==='done'){
+      const reply=await fetch('/responses',{cache:'no-store'});
+      if(!reply.ok)throw Error(reply.status);
+      answers=await reply.json();render();return;
+    }
+    if(last?.kind==='error'&&!events.some(e=>e.kind==='start')){
+      $('status').classList.add('error');$('status').textContent=last.message;return;
+    }
+    render();
+    if(last?.kind==='error')return;
+  }catch{$('status').textContent='Verbindung zum Monitor wird erneut geprüft';}
+  setTimeout(poll,850);
+}
+if(stored)render();else poll();
+</script>
+</body>
+</html>
